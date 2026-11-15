@@ -35,6 +35,24 @@ export function calculateItemPositions(
       { x: startX + PLANET_RADIUS * 2 + PLANET_GAP, y: firstRowY },
       { x: centerX, y: secondRowY },
     ];
+  } else if (totalItems === 4) {
+    // Four items (e.g. Mallice: planet + 3 wormholes): 2x2 grid, matching layout of the React tile
+    // the flex-wrap layout of the React tile. The second row sits a bit lower
+    // so a legendary planet's name label in the first row stays visible.
+    const rowGap = PLANET_RADIUS * 2 + PLANET_GAP;
+    const firstRowY = centerY - rowGap / 2;
+    const secondRowY = centerY + rowGap / 2 + PLANET_GAP * 3;
+
+    const totalWidth = PLANET_RADIUS * 2 * 2 + PLANET_GAP;
+    const startX = centerX - totalWidth / 2 + PLANET_RADIUS;
+    const secondX = startX + PLANET_RADIUS * 2 + PLANET_GAP;
+
+    return [
+      { x: startX, y: firstRowY },
+      { x: secondX, y: firstRowY },
+      { x: startX, y: secondRowY },
+      { x: secondX, y: secondRowY },
+    ];
   }
 
   return [];
