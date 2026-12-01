@@ -1,5 +1,5 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { DraftSettings, DiscordData } from "~/types";
 import type {
   SliceGenerationSettings,
@@ -19,11 +19,14 @@ import {
   type RememberedState,
   type SliceSettingsByFormat,
 } from "./-persist";
-import { buildSliceGenerationConfig } from "./-utils";
+import { buildSliceGenerationConfig, isBanPhaseOn } from "./-utils";
 import { decodeSeededMapData } from "~/mapgen/utils/mapToDraft";
 import { createMultiDraft } from "~/server/drafts.functions";
 import type { SetupSliceSettings } from "../new/-handoff";
 import { notify } from "~/ui";
+import { factionTiersQueryKey } from "~/hooks/useFactionTiers";
+import { getFactionTiers } from "~/server/factionTiers.functions";
+import { withoutTierCompensation } from "~/draft/tierCompensation";
 
 const prechoiceRoute = getRouteApi("/draft/prechoice");
 
@@ -41,6 +44,12 @@ export const useDraftSettingsBuilder = (
     const tileGameSets = content.getTileGameSets();
     const hasMinorFactions = !!faction.minorFactionsMode;
 
+    const sliceConfig = buildSliceGenerationConfig(
+      map.selectedMapType,
+      sliceSettings,
+      hasMinorFactions,
+    );
+
     const draftSettings: DraftSettings = {
       factionGameSets,
       tileGameSets,
@@ -57,19 +66,13 @@ export const useDraftSettingsBuilder = (
       allowHomePlanetSearch: format.allowHomePlanetSearch,
       allowEmptyTiles: format.allowEmptyTiles,
       draftPlayerColors: format.draftPlayerColors,
-      modifiers: format.banFactions
+      modifiers: isBanPhaseOn(format.banFactions, sliceConfig)
         ? { banFactions: { numFactions: 1 } }
         : undefined,
       allowedFactions: faction.allowedFactions,
       requiredFactions: faction.requiredFactions,
       factionStratification: faction.stratifiedConfig,
     };
-
-    const sliceConfig = buildSliceGenerationConfig(
-      map.selectedMapType,
-      sliceSettings,
-      hasMinorFactions,
-    );
 
     if (sliceConfig) {
       draftSettings.sliceGenerationConfig = sliceConfig;
@@ -103,14 +106,27 @@ export const useDraftNavigation = (discordData?: DiscordData) => {
   const player = useDraftSetup((state) => state.player);
   const multidraft = useDraftSetup((state) => state.multidraft);
   const map = useDraftSetup((state) => state.map);
+  const queryClient = useQueryClient();
 
   /** setupSliceSettings: the page's slice settings, restored if this fails. */
-  const navigateToDraft = (
+  const navigateToDraft = async (
     draftSettings: DraftSettings,
     setupSliceSettings?: SetupSliceSettings,
   ) => {
     // Check if we have seeded map data in URL params AND it's compatible with selected map type
     let finalDraftSettings = draftSettings;
+    // Multidraft takes the tier list on the server.
+    if (
+      draftSettings.sliceGenerationConfig?.factionTierCompensation &&
+      !multidraft.isMultidraft
+    ) {
+      const { tiers } = await queryClient.fetchQuery({
+        queryKey: factionTiersQueryKey,
+        queryFn: () => getFactionTiers(),
+        staleTime: 0,
+      });
+      finalDraftSettings = { ...draftSettings, factionTierSnapshot: tiers };
+    }
 
     if (mapSlicesString) {
       const seededData = decodeSeededMapData(mapSlicesString);
@@ -120,7 +136,7 @@ export const useDraftNavigation = (discordData?: DiscordData) => {
         seededData.compatibleDraftTypes.includes(map.selectedMapType)
       ) {
         finalDraftSettings = {
-          ...draftSettings,
+          ...withoutTierCompensation(draftSettings),
           randomizeSlices: false, // Use pre-seeded slices instead of generating
           presetSlices: seededData.slices,
           presetMap: seededData.presetMap,

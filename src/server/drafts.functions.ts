@@ -4,6 +4,7 @@ import { sessionUserId } from "~/auth/session.server";
 import { notifyPick } from "~/discord/notify.server";
 import { addDraftToUserHub } from "~/drizzle/hub.server";
 import { buildInitialDraft } from "~/draft/buildInitialDraft";
+import { getStoredFactionTiers } from "~/drizzle/factionTiers.server";
 import {
   SliceSearchFailure,
   takeSliceSearchFailure,
@@ -145,10 +146,13 @@ export const createMultiDraft = createServerFn({ method: "POST" })
       Math.max(MIN_DRAFTS, optionalNumber(numDrafts) ?? MIN_DRAFTS),
     );
 
+    const draftSettings = settings.sliceGenerationConfig?.factionTierCompensation
+      ? { ...settings, factionTierSnapshot: (await getStoredFactionTiers()).tiers }
+      : settings;
     const drafts: Draft[] = [];
     for (let i = 0; i < count; i++) {
       takeSliceSearchFailure();
-      const initial = buildInitialDraft(settings, players, {
+      const initial = buildInitialDraft(draftSettings, players, {
         discord: discordData,
       });
       if (!initial) {

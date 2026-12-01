@@ -52,6 +52,7 @@ import {
   setSliceNames,
 } from "./draft/buildInitialDraft";
 import { dealFactionBags } from "./utils/factionBags";
+import { compensatedSliceConfig } from "./draft/tierCompensation";
 import { getRandomSliceNames } from "./data/sliceWords";
 import { formatForPlayerCount } from "./draft/playerCountFormats";
 
@@ -67,6 +68,8 @@ type DraftV2State = {
 
   factionPool: FactionId[];
   systemPool: SystemId[];
+  /** Tier compensation the builder's slices were generated for (see tierCompensation.ts). */
+  slicesValueOffsets?: number[];
 
   selectedPlayer?: PlayerId;
   factionSettingsModal: boolean;
@@ -255,7 +258,17 @@ const initialState = {
   replayMode: false,
   replayIndex: undefined,
   replaySelections: undefined,
+  slicesValueOffsets: undefined,
 };
+
+/** The draft's slice config, with tier compensation for its current factions. */
+const builderSliceConfig = (draft: Draft) =>
+  compensatedSliceConfig(
+    draft.settings,
+    draft.availableFactions,
+    draft.players.length,
+    draft.settings.numSlices,
+  );
 
 const makeSelection = (
   state: DraftV2State,
@@ -597,6 +610,7 @@ export const draftStore = createStore<DraftV2State>()(
           state.draft = draft;
           initializePools(state, settings);
           state.initialized = true;
+          state.slicesValueOffsets = builderSliceConfig(draft)?.sliceValueOffsets;
         });
       },
       reset: () => set(initialState),
@@ -880,7 +894,8 @@ export const draftStore = createStore<DraftV2State>()(
 
       // randomization
       randomizeAll: () =>
-        set(({ draft, systemPool, factionPool }) => {
+        set((state) => {
+          const { draft, systemPool, factionPool } = state;
           takeSliceSearchFailure();
           const config = draftConfig[draft.settings.type];
           const minorFactionPool = getDraftableFactions(
@@ -892,6 +907,8 @@ export const draftStore = createStore<DraftV2State>()(
             config,
             draft.settings,
             systemPool,
+            draft.availableFactions,
+            draft.players.length,
             minorFactionPool,
           );
 
@@ -899,6 +916,7 @@ export const draftStore = createStore<DraftV2State>()(
             draft.presetMap = generated.presetMap;
             draft.slices = generated.slices;
             draft.slices = setSliceNames(draft.slices);
+            state.slicesValueOffsets = builderSliceConfig(draft)?.sliceValueOffsets;
           } else {
             notifyGenerationFailure();
           }
@@ -942,9 +960,18 @@ export const draftStore = createStore<DraftV2State>()(
             draft.availableFactions,
           );
 
-          // Call coreRerollSlice to generate a new slice
+          // Slices are sorted by value, highest first, so slice k gets the
+          // k-th highest compensated range.
+          const sliceConfig = builderSliceConfig(draft);
+          const offset = sliceConfig?.sliceValueOffsets && [...sliceConfig.sliceValueOffsets].reverse()[sliceIdx];
           const result = coreRerollSlice(
-            draft.settings,
+            {
+              ...draft.settings,
+              sliceGenerationConfig: sliceConfig && {
+                ...sliceConfig,
+                sliceValueOffsets: offset === undefined ? undefined : [offset],
+              },
+            },
             draft.presetMap,
             slicesAsSystemIds,
             sliceIdx,
@@ -977,7 +1004,8 @@ export const draftStore = createStore<DraftV2State>()(
         }),
 
       randomizeSlices: () =>
-        set(({ draft, systemPool, factionPool }) => {
+        set((state) => {
+          const { draft, systemPool, factionPool } = state;
           takeSliceSearchFailure();
           const config = draftConfig[draft.settings.type];
           const usedIds = getUsedSystemIdsInMap(draft.presetMap);
@@ -990,13 +1018,11 @@ export const draftStore = createStore<DraftV2State>()(
             draft.availableFactions,
           );
 
+          const sliceConfig = builderSliceConfig(draft);
           const rawSlices = config.generateSlices(
             draft.settings.numSlices,
             availableSystems,
-            {
-              ...draft.settings.sliceGenerationConfig,
-              minorFactionPool,
-            },
+            { ...sliceConfig, minorFactionPool },
           );
 
           if (rawSlices) {
@@ -1006,6 +1032,7 @@ export const draftStore = createStore<DraftV2State>()(
               draft.settings.sliceGenerationConfig?.sliceValueModifiers,
             );
             draft.slices = setSliceNames(draft.slices);
+            state.slicesValueOffsets = sliceConfig?.sliceValueOffsets;
           } else {
             notifyGenerationFailure();
           }
@@ -1031,6 +1058,22 @@ export function useDraft(): DraftV2State;
 export function useDraft<T>(selector: (state: DraftV2State) => T): T;
 export function useDraft<T>(selector?: (state: DraftV2State) => T) {
   return useStore(draftStore, selector!);
+}
+
+/**
+ * With tier compensation, whether the factions (or players, or slice count)
+ * changed since the slices were generated so they call for other slice values.
+ */
+export function useSlicesOffTierCompensation() {
+  return useDraft((state) => {
+    const generatedFor = state.slicesValueOffsets;
+    const wanted = builderSliceConfig(state.draft)?.sliceValueOffsets;
+    return (
+      !!generatedFor &&
+      !!wanted &&
+      generatedFor.join() !== wanted.join()
+    );
+  });
 }
 
 export function useHasBanPhase() {

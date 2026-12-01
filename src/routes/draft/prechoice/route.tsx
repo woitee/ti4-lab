@@ -42,6 +42,7 @@ import {
   useRememberedSetup,
 } from "./-hooks";
 import { buildInitialTexasDraft } from "~/draft/buildInitialDraft";
+import { withoutTierCompensation } from "~/draft/tierCompensation";
 import {
   getTexasSlotCounts,
   TEXAS_TILES_PER_PLAYER,
@@ -60,7 +61,12 @@ import { MapStyleSelector } from "./-components/MapStyleSelector";
 import { SeededMapBanner } from "./-components/SeededMapBanner";
 import { decodeSeededMapData } from "~/mapgen/utils/mapToDraft";
 import { DraftFormatDescription } from "./-components/DraftFormatDescription";
-import { getMaxAvailableSlices, getSettingsFormatType } from "./-utils";
+import {
+  buildSliceGenerationConfig,
+  getMaxAvailableSlices,
+  isBanPhaseOn,
+  getSettingsFormatType,
+} from "./-utils";
 import { describeSliceSearchFailure } from "~/draft/common/sliceSearch";
 import { discordOauthUrl } from "~/discord/oauthUrls";
 import { useCreateDraft } from "~/hooks/useCreateDraft";
@@ -227,6 +233,12 @@ function DraftPrechoice() {
   ]);
 
   const { buildDraftSettings } = useDraftSettingsBuilder(sliceSettings);
+  const selectedSliceConfig = buildSliceGenerationConfig(
+    map.selectedMapType,
+    sliceSettings,
+    false,
+  );
+  const tierCompensationOn = !!selectedSliceConfig?.factionTierCompensation;
   const { navigateToDraft } = useDraftNavigation(discordData);
 
   const handleMapTypeSelect = (mapType: ChoosableDraftType) => {
@@ -280,8 +292,9 @@ function DraftPrechoice() {
       });
     } else if (draftMode === "texasStyle") {
       const baseSettings = buildDraftSettings();
+      // Texas style deals tiles instead of slices.
       const texasSettings: DraftSettings = {
-        ...baseSettings,
+        ...withoutTierCompensation(baseSettings),
         draftGameMode: "texasStyle",
         draftSpeaker: false,
         draftPlayerColors: false,
@@ -359,7 +372,7 @@ function DraftPrechoice() {
       preset.data,
       draftMode === "base"
         ? {
-            banFactions: format.banFactions,
+            banFactions: isBanPhaseOn(format.banFactions, selectedSliceConfig),
             draftSpeaker: format.draftSpeaker,
             draftPlayerColors: format.draftPlayerColors,
             preassignedFactions: faction.preassignedFactions,
@@ -598,7 +611,10 @@ function DraftPrechoice() {
 
               <div className={classes.config}>
                 {draftMode === "base" && (
-                  <DraftConfigurationPanel maxSlices={maxSlices} />
+                  <DraftConfigurationPanel
+                    maxSlices={maxSlices}
+                    tierCompensationOn={tierCompensationOn}
+                  />
                 )}
 
                 {draftMode === "twilightFalls" && (

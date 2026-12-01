@@ -6,6 +6,7 @@ import { useHydratedDraft } from "~/hooks/useHydratedDraft";
 import { useDraftUiSettings } from "~/draftUiSettings";
 import { useSortedSlices } from "~/routes/draft/-components/useSortedSlices";
 import { SlicesTable } from "~/routes/draft/-components/SlicesTable";
+import { TierCompensationNote } from "~/routes/draft/-components/TierCompensationNote";
 import { useDraftedSlices } from "~/hooks/useDraftedSlices";
 import { usePendingPick } from "../-components/pendingPick";
 import classes from "../-components/DraftLayout.module.css";
@@ -49,6 +50,7 @@ export function SlicesSection() {
   return (
     <section className={classes.sec}>
       <SectionHeader title="Slices" meta={meta} />
+      <TierCompensationNote />
 
       <div className={cx(classes.slices, isTwilightsFallFullWidth && classes.slicesWide)}>
         {sortedSlices.map(({ slice, idx }) => {

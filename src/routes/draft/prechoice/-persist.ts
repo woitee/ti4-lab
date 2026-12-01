@@ -112,6 +112,7 @@ const SLICE_FIELDS: {
 } = {
   minSliceValue: optional(num),
   maxSliceValue: optional(num),
+  factionTierCompensation: optional(num),
   minPlanets: optional(num),
   maxPlanets: optional(num),
   maxPlanetsPerTrait: optional(num),

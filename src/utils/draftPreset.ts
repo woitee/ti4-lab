@@ -4,6 +4,7 @@ import {
   randomizeFactions,
 } from "~/draft/buildInitialDraft";
 import { getFactionPool } from "~/utils/factions";
+import { withoutTierCompensation } from "~/draft/tierCompensation";
 import type { Draft } from "~/types";
 
 const DRAFT_PRESET_KEYS = [
@@ -122,8 +123,13 @@ export function applySetupDraftRules(
     : data.availableFactions;
 
   const hadBans = !!settings.modifiers?.banFactions;
+  const rerollsFactions = (banFactions && !hadBans) || rerollForBags;
   return {
-    data: { ...data, settings: newSettings, availableFactions },
+    data: {
+      ...data,
+      settings: rerollsFactions ? withoutTierCompensation(newSettings) : newSettings,
+      availableFactions,
+    },
     droppedFixedFactions: !keepFactions
       ? undefined
       : banFactions && !hadBans

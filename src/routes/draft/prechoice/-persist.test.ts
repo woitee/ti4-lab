@@ -33,6 +33,27 @@ describe("parseRememberedState", () => {
     expect(parseRememberedState(off, defaults)?.setup.format.showTierBadges).toBe(false);
   });
 
+  test("tier compensation: off for older data, remembered when on", () => {
+    const old = JSON.stringify({
+      version: 1,
+      setup: DEFAULT_REMEMBERED_SETUP,
+      sliceSettings: { milty: { minSliceValue: 10 } },
+    });
+    const parsed = parseRememberedState(old, defaults);
+    expect(parsed?.sliceSettings.milty.factionTierCompensation).toBeUndefined();
+    expect(parsed?.sliceSettings.milty.minSliceValue).toBe(10);
+    const on = serializeRememberedState({
+      ...defaults,
+      sliceSettings: {
+        ...DEFAULT_SLICE_SETTINGS,
+        miltyeq: { ...DEFAULT_SLICE_SETTINGS.miltyeq, factionTierCompensation: 0.5 },
+      },
+    });
+    expect(
+      parseRememberedState(on, defaults)?.sliceSettings.miltyeq.factionTierCompensation,
+    ).toBe(0.5);
+  });
+
   test("nothing stored", () => {
     expect(parseRememberedState(null, defaults)).toBeUndefined();
   });

@@ -74,6 +74,14 @@ describe("applySetupDraftRules", () => {
     expect(data.settings.modifiers?.banFactions).toBeDefined();
   });
 
+  it("drops tier compensation when the ban phase re-rolls the factions", () => {
+    const compensated = { sliceGenerationConfig: { factionTierCompensation: 1 } };
+    const banned = apply(preset(compensated), rules({ banFactions: true }));
+    expect(banned.data.settings.sliceGenerationConfig?.factionTierCompensation).toBeUndefined();
+    const kept = apply(preset(compensated), rules());
+    expect(kept.data.settings.sliceGenerationConfig?.factionTierCompensation).toBe(1);
+  });
+
   it("keeps a fixed faction pool without a ban phase or bags", () => {
     const { data, droppedFixedFactions } = apply(preset(), rules());
     expect(droppedFixedFactions).toBeUndefined();

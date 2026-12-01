@@ -405,7 +405,7 @@ function tryGenerateMap(
     const sliceIdx = slices.findIndex((slice) => slice.includes(toRemove));
     if (sliceIdx !== -1) {
       const swapped = slices[sliceIdx].map((id) => (id === toRemove ? toAdd : id));
-      if (!slicesFailure && sliceMeetsLimits(swapped, sliceLimits, slicePositions)) {
+      if (!slicesFailure && sliceMeetsLimits(swapped, sliceLimits, slicePositions, sliceIdx)) {
         slices[sliceIdx] = swapped;
       }
       return;
@@ -429,8 +429,8 @@ function tryGenerateMap(
   // trait swaps with the app's own value calculation.
   if (slicesFailure) return { map, slices, valid: false, slicesFailure };
   if (
-    !slices.every((slice) =>
-      sliceMeetsLimits(slice, sliceLimits, slicePositions),
+    !slices.every((slice, sliceIdx) =>
+      sliceMeetsLimits(slice, sliceLimits, slicePositions, sliceIdx),
     )
   ) {
     return { map, slices, valid: false };
@@ -811,8 +811,8 @@ function nucleusSliceSpec(
     mecatolPath,
     // Avoid two alphas, betas or legendaries in one slice.
     limits: { ...limits, oneSpecialEach: true },
-    validateSlice: (slice: SystemId[]) =>
-      sliceMeetsLimits(slice, limits, { equidistantIndices: [], mecatolPath }),
+    validateSlice: (slice: SystemId[], sliceIdx: number) =>
+      sliceMeetsLimits(slice, limits, { equidistantIndices: [], mecatolPath }, sliceIdx),
     timeLimitMs,
   };
 }

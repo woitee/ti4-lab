@@ -6,6 +6,7 @@ import {
   NumberField,
   NumberStepper,
   Segmented,
+  Switch,
   Tooltip,
   cx,
 } from "~/ui";
@@ -480,6 +481,44 @@ export function SliceSettingsModal({
             </div>
           </div>
           <ValueTrack min={s.minSliceValue} max={s.maxSliceValue} />
+          <div className={classes.field}>
+            <div className={classes.lbl}>
+              <b>Compensate slices for faction tiers</b>
+              <small>
+                The range above is for a B-tier faction; each tier better
+                lowers a slice by this much, each tier worse raises it. The
+                best faction gets the weakest slice. Not with a faction ban
+                phase: factions must be known when slices are made.
+              </small>
+            </div>
+            <div className={classes.range}>
+              {s.factionTierCompensation !== undefined && (
+                <NumberField
+                  size="sm"
+                  aria-label="Slice value per tier step"
+                  value={s.factionTierCompensation}
+                  min={0.25}
+                  step={0.25}
+                  onChange={(v) =>
+                    handleSettingChange(
+                      "factionTierCompensation",
+                      typeof v === "number" && v > 0 ? v : 1,
+                    )
+                  }
+                />
+              )}
+              <Switch
+                aria-label="Compensate slices for faction tiers"
+                checked={s.factionTierCompensation !== undefined}
+                onChange={(on) =>
+                  handleSettingChange(
+                    "factionTierCompensation",
+                    on ? 1 : undefined,
+                  )
+                }
+              />
+            </div>
+          </div>
           <div className={classes.field}>
             <div className={classes.lbl}>
               <b>Planets</b>

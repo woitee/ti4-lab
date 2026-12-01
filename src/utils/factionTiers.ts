@@ -1,10 +1,10 @@
-// Admin-curated faction tier list (S–F), shown as small badges next to
+// Admin-curated faction tier list (S+ to F-), shown as small badges next to
 // faction names in drafts. One shared list, stored server-side; when nothing
 // is stored the default below is used. Safe to import on the client.
 import type { FactionId } from "~/types";
 import { allFactionIds } from "~/data/factionData";
 
-export const TIERS = ["S+", "S", "A", "B", "C", "D", "F"] as const;
+export const TIERS = ["S+", "S", "A", "B", "C", "D", "F", "F-"] as const;
 export type Tier = (typeof TIERS)[number];
 
 /** factionId → tier. Factions that aren't listed get no badge. */
@@ -29,6 +29,7 @@ export const TIER_COLORS: Record<Tier, string> = {
   C: "#5fc77a",
   D: "#5aa6e8",
   F: "#a1a5b8",
+  "F-": "#8a8c96",
 };
 
 /**
@@ -55,7 +56,8 @@ export const DEFAULT_TIER_GROUPS: Record<Tier, FactionId[]> = {
     "winnu", "muaat", "sardakk",
     "celdauri", "mortheus", "ghoti", "zelian", "kolume", "kortali", "dihmohn",
   ],
-  F: ["argent", "mentak", "xxcha", "firmament", "nokar", "cymiae", "ghemina", "kyro"],
+  F: ["argent", "mentak", "xxcha", "nokar", "cymiae", "ghemina", "kyro"],
+  "F-": ["firmament"],
 };
 
 export function tierListFromGroups(

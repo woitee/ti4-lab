@@ -17,6 +17,7 @@ import { Tile } from "~/types";
 import { systemData } from "~/data/systemData";
 import { useState } from "react";
 import { getMaxAvailableSlices } from "~/routes/draft/prechoice/-utils";
+import { TierCompensationNote } from "~/routes/draft/-components/TierCompensationNote";
 import classes from "./SlicesSection.module.css";
 
 export function SlicesSection() {
@@ -117,6 +118,7 @@ export function SlicesSection() {
         </Button>
       }
     >
+      <TierCompensationNote />
       <div className={classes.grid}>
         <DndContext
           onDragEnd={handleDragEnd}

@@ -28,6 +28,37 @@ async function savePreset(
   }
 }
 
+const isCompensated = (draft: Draft) =>
+  !!draft.settings.sliceGenerationConfig?.factionTierCompensation;
+
+/** Slices compensated for faction tiers only fit their factions, so those are always saved. */
+function SaveFactionsCheckbox({
+  draft,
+  description,
+  checked,
+  onChange,
+}: {
+  draft: Draft;
+  description: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const compensated = isCompensated(draft);
+  return (
+    <Checkbox
+      label="Save factions"
+      description={
+        compensated
+          ? "Always on: the slices are compensated for these factions' tiers."
+          : description
+      }
+      checked={checked || compensated}
+      disabled={compensated}
+      onChange={onChange}
+    />
+  );
+}
+
 /** Signed in: name the slices and keep them on the hub (also a bot preset). */
 export function SaveToHubModal({ draft, opened, onClose }: Props) {
   const [title, setTitle] = useState("");
@@ -43,7 +74,7 @@ export function SaveToHubModal({ draft, opened, onClose }: Props) {
       result = await saveSliceSetToHub({
         data: {
           title,
-          keepFactions,
+          keepFactions: keepFactions || isCompensated(draft),
           playerCount: draft.players.length,
           data: draftToPresetData(draft),
         },
@@ -108,8 +139,8 @@ export function SaveToHubModal({ draft, opened, onClose }: Props) {
           // eslint-disable-next-line jsx-a11y/no-autofocus
           autoFocus
         />
-        <Checkbox
-          label="Save factions"
+        <SaveFactionsCheckbox
+          draft={draft}
           description="Keep the exact factions (and minor factions or kings) shown here. When off, factions are random each time you start a draft from it."
           checked={keepFactions}
           onChange={setKeepFactions}
@@ -130,7 +161,7 @@ export function SaveDraftPresetModal({ draft, opened, onClose }: Props) {
     setSaving(true);
     const result = await savePreset({
       name: presetName.name,
-      keepFactions,
+      keepFactions: keepFactions || isCompensated(draft),
       playerCount: draft.players.length,
       data: draftToPresetData(draft),
     });
@@ -193,8 +224,8 @@ export function SaveDraftPresetModal({ draft, opened, onClose }: Props) {
           placeholder="my-tournament-round-1"
         />
 
-        <Checkbox
-          label="Save factions"
+        <SaveFactionsCheckbox
+          draft={draft}
           description="Keep the exact factions (and minor factions or kings) shown here. When off, factions are random when you continue from the preset or start it through the bot."
           checked={keepFactions}
           onChange={setKeepFactions}

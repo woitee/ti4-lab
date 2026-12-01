@@ -1,8 +1,13 @@
 import { IconDice5, IconSettings } from "@tabler/icons-react";
 import { factions } from "~/data/factionData";
-import { IconButton, NumberStepper, Text } from "~/ui";
+import { Button, IconButton, Notice, NumberStepper, Text } from "~/ui";
+import { draftConfig } from "~/draft";
 import { NewDraftFaction } from "../-components/NewDraftFaction";
-import { useDraft, useHasBanPhase } from "~/draftStore";
+import {
+  useDraft,
+  useHasBanPhase,
+  useSlicesOffTierCompensation,
+} from "~/draftStore";
 import type { FactionId } from "~/types";
 import { BuilderSection } from "./BuilderSection";
 import classes from "./FactionPool.module.css";
@@ -14,7 +19,15 @@ export function AvailableFactionsSection() {
     randomizeFactions,
     removeFaction,
     openFactionSettings,
+    randomizeAll,
+    randomizeSlices,
   } = useDraft((state) => state.actions);
+  const slicesOffTierCompensation = useSlicesOffTierCompensation();
+  const hasMapGenerator = useDraft(
+    (state) => draftConfig[state.draft.settings.type].generateMap !== undefined,
+  );
+  // As the slices section's "Randomize all".
+  const rerollSlices = hasMapGenerator ? randomizeAll : randomizeSlices;
 
   const hasBanPhase = useHasBanPhase();
 
@@ -105,6 +118,15 @@ export function AvailableFactionsSection() {
         </span>
       }
     >
+      {slicesOffTierCompensation && (
+        <Notice tone="warning" title="Slices don't match these factions">
+          The slices are compensated for faction tiers, and the factions
+          changed since they were made.{" "}
+          <Button size="sm" onClick={rerollSlices}>
+            Re-roll slices
+          </Button>
+        </Notice>
+      )}
       <div className={classes.grid}>
         {availableFactions.map((factionId, idx) => (
           <NewDraftFaction

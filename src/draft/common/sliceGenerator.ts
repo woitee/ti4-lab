@@ -30,6 +30,7 @@ import {
   searchSlices,
   SLICE_SEARCH_TIME_LIMIT_MS,
   SliceLimits,
+  sliceValueRange,
 } from "./sliceSearch";
 
 export type CoreGenerateSlicesArgs = {
@@ -317,7 +318,14 @@ export function coreGenerateSlices({
     centerTile,
     isHighQuality: (id) => miltySystemTiers[id] === "high",
     limits,
-    validateSlice: (slice) => validateSlice(slice, config),
+    validateSlice: (slice, sliceIdx) => {
+      const range = sliceValueRange(limits, sliceIdx);
+      return validateSlice(slice, {
+        ...config,
+        minSliceValue: range.min,
+        maxSliceValue: range.max,
+      });
+    },
     validateSet: (slices) => {
       const chosen = slices.flat().filter((id) => !pinnedIds.has(id));
       const grouped = groupSystemsByTier(chosen, systemTiers);

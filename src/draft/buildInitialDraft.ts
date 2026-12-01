@@ -27,6 +27,7 @@ import { getFactionPool } from "~/utils/factions";
 import { generateEmptyMap } from "~/utils/map";
 import { emptySlices, systemIdsToSlices } from "~/utils/slice";
 import { getSystemPool } from "~/utils/system";
+import { compensatedSliceConfig } from "./tierCompensation";
 
 /**
  * Builds the initial state of a new draft from its settings: rolls factions
@@ -73,6 +74,8 @@ export function buildInitialDraft(
       config,
       settings,
       systemPool,
+      rolled.availableFactions,
+      players.length,
       getDraftableFactions(factionPool, rolled.availableFactions),
     );
     if (!generated) return undefined;
@@ -312,10 +315,24 @@ export function generateMapAndSlices(
   config: DraftConfig,
   settings: DraftSettings,
   systemPool: SystemId[],
+  factions: FactionId[],
+  playerCount: number,
   minorFactionPool?: FactionId[],
 ) {
   if (config.generateMap === undefined) return null;
-  const generated = config.generateMap(settings, systemPool, minorFactionPool);
+  const generated = config.generateMap(
+    {
+      ...settings,
+      sliceGenerationConfig: compensatedSliceConfig(
+        settings,
+        factions,
+        playerCount,
+        settings.numSlices,
+      ),
+    },
+    systemPool,
+    minorFactionPool,
+  );
   if (!generated) return null;
 
   return {

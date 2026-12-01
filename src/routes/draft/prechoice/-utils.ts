@@ -7,6 +7,7 @@ import type { FactionId, GameSet, SystemId } from "~/types";
 import { draftConfig } from "~/draft";
 import { getSystemPool } from "~/utils/system";
 import { systemData } from "~/data/systemData";
+import type { SliceGenerationConfig } from "~/draft/types";
 
 type SliceValueRange = {
   minSliceValue: number | undefined;
@@ -39,6 +40,15 @@ const calculateSliceValueRange = (
   return { minSliceValue, maxSliceValue };
 };
 
+/**
+ * Tier compensation needs the factions before the slices, but the ban phase
+ * rolls factions after them, so compensation turns the ban phase off.
+ */
+export const isBanPhaseOn = (
+  banFactions: boolean,
+  sliceConfig: SliceGenerationConfig | undefined,
+) => banFactions && !sliceConfig?.factionTierCompensation;
+
 // Determine which settings format to use based on map type
 export function getSettingsFormatType(
   mapType: ChoosableDraftType,
@@ -67,6 +77,7 @@ export const buildSliceGenerationConfig = (
   return {
     minSliceValue,
     maxSliceValue,
+    factionTierCompensation: settings.factionTierCompensation,
     minPlanets: settings.minPlanets,
     maxPlanets: settings.maxPlanets,
     maxPlanetsPerTrait: settings.maxPlanetsPerTrait,

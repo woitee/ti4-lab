@@ -95,6 +95,8 @@ export type SliceLimits = {
   safeCenter?: number;
   highAdjacent?: number;
   valueModifiers?: Partial<SliceValueModifiers>;
+  /** Per slice: how far its value range moves (tier compensation). */
+  valueOffsets?: number[];
 };
 
 export type SliceSearchSpec = {
@@ -116,7 +118,7 @@ export type SliceSearchSpec = {
   isHighQuality?: (id: SystemId) => boolean;
   limits: SliceLimits;
   /** The format's own checks, run on the final slices as a safety net. */
-  validateSlice?: (slice: SystemIds) => boolean;
+  validateSlice?: (slice: SystemIds, sliceIdx: number) => boolean;
   validateSet?: (slices: SystemIds[]) => boolean;
   timeLimitMs?: number;
 };
@@ -186,7 +188,17 @@ export function limitsFromConfig(
     wormholesPerSlice: config.wormholesPerSlice,
     wormholePositions: config.wormholePositions,
     valueModifiers: config.sliceValueModifiers,
+    valueOffsets: config.sliceValueOffsets,
     ...overrides,
+  };
+}
+
+/** The value range of one slice: the limits' range, moved by its offset. */
+export function sliceValueRange(limits: SliceLimits, sliceIdx: number) {
+  const offset = limits.valueOffsets?.[sliceIdx] ?? 0;
+  return {
+    min: limits.minValue === undefined ? undefined : limits.minValue + offset,
+    max: limits.maxValue === undefined ? undefined : limits.maxValue + offset,
   };
 }
 
@@ -199,6 +211,7 @@ export function sliceMeetsLimits(
   slice: SystemIds,
   limits: SliceLimits,
   positions: { equidistantIndices: number[]; mecatolPath: number[] },
+  sliceIdx: number,
 ) {
   const systems = slice.map((id) => systemData[id]);
   const value = calculateSliceValue(
@@ -210,8 +223,9 @@ export function sliceMeetsLimits(
     ),
   );
   const optimal = optimalStatsForSystems(systems);
+  const range = sliceValueRange(limits, sliceIdx);
   return (
-    distanceToRange(value, limits.minValue, limits.maxValue) === 0 &&
+    distanceToRange(value, range.min, range.max) === 0 &&
     (!limits.minInfluence ||
       optimal.influence + optimal.flex >= limits.minInfluence) &&
     (!limits.minResources ||
@@ -374,7 +388,8 @@ class Search {
   private evaluate(sliceIdx: number, tiles: number[]): SliceEval {
     const pin = this.pinned[sliceIdx];
     const key =
-      (pin ? `${pin.index}:${pin.tile}|` : "|") +
+      (this.limits.valueOffsets?.[sliceIdx] ?? 0) +
+      (pin ? `|${pin.index}:${pin.tile}|` : "||") +
       [...tiles].sort((a, b) => a - b).join(",");
     const hit = this.cache.get(key);
     if (hit) return hit;
@@ -420,6 +435,7 @@ class Search {
       (i) => i !== pin?.index,
     );
     const L = this.limits;
+    const range = sliceValueRange(L, sliceIdx);
     const masks = 1 << this.qualityFlags.length;
     const best: number[] = Array(masks).fill(Infinity);
     const orders: number[][][] = Array.from({ length: masks }, () => []);
@@ -446,7 +462,7 @@ class Search {
         if (!wormholeOk && t.wormholes > 0 && positions![pos] !== false)
           wormholeOk = true;
       }
-      let cost = distanceToRange(v, L.minValue, L.maxValue);
+      let cost = distanceToRange(v, range.min, range.max);
       if (this.spec.shape && this.hasAdjacent(anomalyMask)) cost += W.anomalies;
       if (!wormholeOk) cost += W.wormholePosition;
 
@@ -755,10 +771,16 @@ class Search {
     const infos = slices.map((s) => s.map((id) => this.tiles[this.index.get(id)!]));
     const values = slices.map((s) => this.valueOf(s));
 
-    const low = values.filter((v) => L.minValue !== undefined && v < L.minValue).length;
-    const high = values.filter((v) => L.maxValue !== undefined && v > L.maxValue).length;
-    if (low) problems.push(n(low, `below value ${formatSliceValue(L.minValue!)}`));
-    if (high) problems.push(n(high, `above value ${formatSliceValue(L.maxValue!)}`));
+    const ranges = values.map((_, i) => sliceValueRange(L, i));
+    const low = values.filter((v, i) => ranges[i].min !== undefined && v < ranges[i].min!).length;
+    const high = values.filter((v, i) => ranges[i].max !== undefined && v > ranges[i].max!).length;
+    if (L.valueOffsets) {
+      if (low) problems.push(n(low, "below their tier-compensated value"));
+      if (high) problems.push(n(high, "above their tier-compensated value"));
+    } else {
+      if (low) problems.push(n(low, `below value ${formatSliceValue(L.minValue!)}`));
+      if (high) problems.push(n(high, `above value ${formatSliceValue(L.maxValue!)}`));
+    }
     const sum = (s: TileInfo[], f: (t: TileInfo) => number) => s.reduce((a, t) => a + f(t), 0);
     if (L.minInfluence) {
       const c = infos.filter((s) => sum(s, (t) => t.influence) < L.minInfluence!).length;
@@ -922,7 +944,8 @@ function estimateReach(
   closestValues: number[],
   problemCount: number,
 ): SliceSearchFailure["reach"] {
-  const { minValue, maxValue } = spec.limits;
+  const { minValue, maxValue, valueOffsets } = spec.limits;
+  if (valueOffsets) return undefined;
   const tooLow = minValue !== undefined && closestValues.some((v) => v < minValue);
   const tooHigh = maxValue !== undefined && closestValues.some((v) => v > maxValue);
   // Only when the value range is the one thing the closest set misses.

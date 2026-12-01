@@ -8,6 +8,7 @@ import { DiscordData, Draft, Player } from "~/types";
 import { DraftPresetData, presetPlayerCountError } from "~/utils/draftPreset";
 import { getFactionPool } from "~/utils/factions";
 import { withDraftOrder } from "~/utils/draftOrder.server";
+import { withoutTierCompensation } from "~/draft/tierCompensation";
 
 export class DraftPresetError extends Error {}
 
@@ -24,6 +25,7 @@ export function draftPresetDataForNewDraft(
   const { settings, presetMap, slices } = preset.data;
   return {
     ...preset.data,
+    settings: withoutTierCompensation(settings),
     ...rollFactions(
       settings,
       getFactionPool(settings.factionGameSets),

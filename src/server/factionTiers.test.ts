@@ -80,7 +80,7 @@ describe("default tier list", () => {
       naalu: "B", nekro: "B", empyrean: "B", keleres: "B", barony: "B", nomad: "B",
       yin: "C", ralnel: "C", l1z1x: "C", arborec: "C", bastion: "C",
       winnu: "D", muaat: "D", sardakk: "D",
-      argent: "F", mentak: "F", xxcha: "F", firmament: "F",
+      argent: "F", mentak: "F", xxcha: "F", firmament: "F-",
       // Discordant Stars
       edyn: "S", bentor: "S", nivyn: "S", kollecc: "S", veldyr: "S",
       khrask: "A", olradin: "A", ilyxum: "A",

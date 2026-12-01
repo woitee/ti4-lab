@@ -31,6 +31,8 @@ import classes from "./DraftConfigurationPanel.module.css";
 
 type Props = {
   maxSlices: number;
+  /** The selected format's slices are compensated for faction tiers. */
+  tierCompensationOn: boolean;
 };
 
 /** Clicks on the switch or a stepper inside a card shouldn't toggle the card too. */
@@ -137,7 +139,10 @@ const factionArt = (id: FactionId) => (
   <img src={factions[id].iconPath} alt="" />
 );
 
-export function DraftConfigurationPanel({ maxSlices }: Props) {
+export function DraftConfigurationPanel({
+  maxSlices,
+  tierCompensationOn,
+}: Props) {
   const faction = useDraftSetup((state) => state.faction);
   const slices = useDraftSetup((state) => state.slices);
   const format = useDraftSetup((state) => state.format);
@@ -285,10 +290,14 @@ export function DraftConfigurationPanel({ maxSlices }: Props) {
             title="Faction ban phase"
             description="Players ban one faction each before rolling"
             art={<span className={classes.ban}>{factionArt("nekro")}</span>}
-            checked={format.banFactions}
+            checked={format.banFactions && !tierCompensationOn}
             onToggle={() => format.setBanFactions(!format.banFactions)}
-            disabled={sharedMinorPool}
-            disabledReason={sharedPoolReason}
+            disabled={sharedMinorPool || tierCompensationOn}
+            disabledReason={
+              tierCompensationOn
+                ? "Not with tier-compensated slices: slices are made before the bans."
+                : sharedPoolReason
+            }
           />
           <RuleCard
             title="Draft player colors"
