@@ -292,7 +292,6 @@ function DraftPrechoice() {
       });
     } else if (draftMode === "texasStyle") {
       const baseSettings = buildDraftSettings();
-      // Texas style deals tiles instead of slices.
       const texasSettings: DraftSettings = {
         ...withoutTierCompensation(baseSettings),
         draftGameMode: "texasStyle",

@@ -17,7 +17,6 @@ import { systemsFromIds } from "~/utils/system";
 const RUNS = 20;
 const players: Player[] = Array.from({ length: 6 }, (_, id) => ({ id, name: "" }));
 
-/** A typical range per format, about a point wide. */
 const RANGES: Record<SliceSettingsFormatType, [number, number]> = {
   milty: [9.75, 10.75],
   miltyeq: [7, 8],
@@ -77,7 +76,6 @@ test.each(["milty", "miltyeq", "heisen"] as const)(
           calculateSliceValue(systemsFromIds(systemIdsInSlice(slice)), valueConfig),
         )
         .sort((a, b) => a - b);
-      // Ranges are equal-width and sorted, so sorted values match sorted ranges.
       const inRange = values.every(
         (v, i) => v >= min + offsets[i] - 1e-9 && v <= max + offsets[i] + 1e-9,
       );

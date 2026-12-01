@@ -115,7 +115,6 @@ export const useDraftNavigation = (discordData?: DiscordData) => {
   ) => {
     // Check if we have seeded map data in URL params AND it's compatible with selected map type
     let finalDraftSettings = draftSettings;
-    // Multidraft takes the tier list on the server.
     if (
       draftSettings.sliceGenerationConfig?.factionTierCompensation &&
       !multidraft.isMultidraft

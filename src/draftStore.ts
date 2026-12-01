@@ -68,7 +68,6 @@ type DraftV2State = {
 
   factionPool: FactionId[];
   systemPool: SystemId[];
-  /** Tier compensation the builder's slices were generated for (see tierCompensation.ts). */
   slicesValueOffsets?: number[];
 
   selectedPlayer?: PlayerId;
@@ -261,7 +260,6 @@ const initialState = {
   slicesValueOffsets: undefined,
 };
 
-/** The draft's slice config, with tier compensation for its current factions. */
 const builderSliceConfig = (draft: Draft) =>
   compensatedSliceConfig(
     draft.settings,
@@ -960,10 +958,11 @@ export const draftStore = createStore<DraftV2State>()(
             draft.availableFactions,
           );
 
-          // Slices are sorted by value, highest first, so slice k gets the
-          // k-th highest compensated range.
           const sliceConfig = builderSliceConfig(draft);
-          const offset = sliceConfig?.sliceValueOffsets && [...sliceConfig.sliceValueOffsets].reverse()[sliceIdx];
+          const offsetsHighestFirst = sliceConfig?.sliceValueOffsets
+            ?.slice()
+            .reverse();
+          const offset = offsetsHighestFirst?.[sliceIdx];
           const result = coreRerollSlice(
             {
               ...draft.settings,
@@ -1060,10 +1059,6 @@ export function useDraft<T>(selector?: (state: DraftV2State) => T) {
   return useStore(draftStore, selector!);
 }
 
-/**
- * With tier compensation, whether the factions (or players, or slice count)
- * changed since the slices were generated so they call for other slice values.
- */
 export function useSlicesOffTierCompensation() {
   return useDraft((state) => {
     const generatedFor = state.slicesValueOffsets;

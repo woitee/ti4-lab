@@ -81,9 +81,7 @@ export type SliceGenerationConfig = {
    * legendaries, adjacent anomalies), keep the best map anyway ("Use anyway").
    */
   allowInvalidMap?: boolean;
-  /** Slice value per faction tier step ("Compensate slices for faction tiers"); unset = off. */
   factionTierCompensation?: number;
-  /** Per slice: how far its value range moves for the factions' tiers (see tierCompensation.ts). */
   sliceValueOffsets?: number[];
 };
 

@@ -40,10 +40,6 @@ const calculateSliceValueRange = (
   return { minSliceValue, maxSliceValue };
 };
 
-/**
- * Tier compensation needs the factions before the slices, but the ban phase
- * rolls factions after them, so compensation turns the ban phase off.
- */
 export const isBanPhaseOn = (
   banFactions: boolean,
   sliceConfig: SliceGenerationConfig | undefined,

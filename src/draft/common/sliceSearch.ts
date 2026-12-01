@@ -95,7 +95,6 @@ export type SliceLimits = {
   safeCenter?: number;
   highAdjacent?: number;
   valueModifiers?: Partial<SliceValueModifiers>;
-  /** Per slice: how far its value range moves (tier compensation). */
   valueOffsets?: number[];
 };
 
@@ -193,7 +192,6 @@ export function limitsFromConfig(
   };
 }
 
-/** The value range of one slice: the limits' range, moved by its offset. */
 export function sliceValueRange(limits: SliceLimits, sliceIdx: number) {
   const offset = limits.valueOffsets?.[sliceIdx] ?? 0;
   return {

@@ -31,7 +31,6 @@ import classes from "./DraftConfigurationPanel.module.css";
 
 type Props = {
   maxSlices: number;
-  /** The selected format's slices are compensated for faction tiers. */
   tierCompensationOn: boolean;
 };
 

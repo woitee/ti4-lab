@@ -26,7 +26,6 @@ export function AvailableFactionsSection() {
   const hasMapGenerator = useDraft(
     (state) => draftConfig[state.draft.settings.type].generateMap !== undefined,
   );
-  // As the slices section's "Randomize all".
   const rerollSlices = hasMapGenerator ? randomizeAll : randomizeSlices;
 
   const hasBanPhase = useHasBanPhase();

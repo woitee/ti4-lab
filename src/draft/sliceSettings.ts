@@ -7,10 +7,6 @@ export type SliceSettingsFormatType = "milty" | "miltyeq" | "heisen";
 export interface SliceGenerationSettings {
   minSliceValue?: number;
   maxSliceValue?: number;
-  /**
-   * Slice value per faction tier step: the value range is for a B-tier
-   * faction and moves for better and worse ones. Undefined = off.
-   */
   factionTierCompensation?: number;
   /** Planets per slice (all systems in the slice); undefined = no limit. */
   minPlanets?: number;

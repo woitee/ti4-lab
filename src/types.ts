@@ -265,7 +265,6 @@ export type DraftSettings = {
 
   /** Configuration for slice generation */
   sliceGenerationConfig?: SliceGenerationConfig;
-  /** The tier list when the draft was created, for tier compensation. */
   factionTierSnapshot?: FactionTierList;
 
   /** Minor factions variant. */

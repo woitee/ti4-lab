@@ -31,7 +31,6 @@ async function savePreset(
 const isCompensated = (draft: Draft) =>
   !!draft.settings.sliceGenerationConfig?.factionTierCompensation;
 
-/** Slices compensated for faction tiers only fit their factions, so those are always saved. */
 function SaveFactionsCheckbox({
   draft,
   description,

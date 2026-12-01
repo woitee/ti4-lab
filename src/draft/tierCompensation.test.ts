@@ -46,7 +46,6 @@ describe("sliceValueOffsets", () => {
   });
 
   it("counts only the best #players factions", () => {
-    // Firmament and Argent are assumed never picked.
     expect(offsets(["firmament", "sol", "argent", "naalu"], 2)).toEqual([-2, 0]);
   });
 
